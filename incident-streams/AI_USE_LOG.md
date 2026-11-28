@@ -1,23 +1,33 @@
 # AI Use Log
 
-Complete every section in your own words before submitting. Describe what you actually
-did, not what the tool did.
+**AI tools used:** Claude (Anthropic) as tutor, reviewer and assistant; the AI agent in
+Antigravity IDE to generate the initial project from a prompt.
 
 ## Initial goal
 
-Build and verify pure, stream-based reporting methods in Java 21 over an immutable incident collection (`Incidencia`) to retrieve the top 3 open incidents sorted by priority descending (breaking ties with ascending id) and calculate total open incident priority without modifying input collections or performing side effects.
+Understand the assignment and build a Java 21 Maven project with two Stream pipelines:
+the top 3 open incidents (priority descending, ties by id ascending) and the total
+priority of open incidents, verified with JUnit 5 tests, plus a written report and a
+video defense.
 
 ## Relevant prompts
 
-1. "How can I implement a clean Java Stream pipeline to filter open incidents, sort them by priority descending with a tie-breaker by ID ascending, and limit to top 3 without mutating the original list?"
-2. "How do I optimize the sum of integer priorities in a stream pipeline avoiding unnecessary boxing/unboxing overhead?"
-3. "Generate JUnit 5 test cases covering edge cases such as empty lists, tie-breakers for the 3rd spot, all closed incidents, null checks, and immutability validation."
+1. "What do I have to do in this assignment?" (pasted the Moodle instructions)
+2. "Give me the prompt to create the new project with everything needed" — I used the
+   generated prompt to create the project structure, code, tests and documents.
+3. "Check if the project in my folder is already done" — the AI reviewed the code and
+   compared the results with the expected values.
+4. "Take screenshots of the files and the tests and generate a .docx report" (later with
+   the ESPE / APA 7 template) — the AI ran the tests, took the screenshots and built the report.
+5. "Give me a script for the video, with the files and commands to show."
 
 ## Suggestion used
 
-In `ec.espe.incidents.IncidentReport`, adopted the AI suggestion for structuring `topThreeOpenIds(List<Incidencia> incidents)` and `totalOpenPriority(List<Incidencia> incidents)`:
-- In `topThreeOpenIds`, using `.sorted(Comparator.comparingInt(Incidencia::prioridad).reversed().thenComparing(Incidencia::id))` followed by `.limit(TOP_LIMIT)` and `.toList()`.
-- In `totalOpenPriority`, using `.mapToInt(Incidencia::prioridad).sum()` instead of generic `map` and `reduce` or `Collectors.summingInt`, which efficiently uses primitive `IntStream` arithmetic and handles an empty stream naturally by returning `0`.
+- `sorted(Comparator.comparingInt(Incidencia::prioridad).reversed().thenComparing(Incidencia::id))`
+  before `limit(3)` for the top 3, and `mapToInt(Incidencia::prioridad).sum()` for the
+  total, which returns 0 for an empty stream.
+- Refactoring suggested during review: shared constants `IS_OPEN`, `PRIORITY_DESC_THEN_ID`
+  and `TOP_LIMIT`, plus `Objects.requireNonNull` with a new test for a null list.
 
 ## How I verified it
 
@@ -39,4 +49,10 @@ In `ec.espe.incidents.IncidentReport`, adopted the AI suggestion for structuring
 
 ## One limitation or rejected suggestion
 
-The AI initially suggested placing `.limit(3)` before `.sorted(...)` to "improve performance by only sorting 3 elements." This was rejected because `limit` before `sorted` would prematurely truncate the dataset according to encounter order rather than priority, discarding high-priority incidents that appear later in the stream. To produce the true top 3 highest-priority items, `sorted` must remain a stateful intermediate operation that processes all filtered open items before `limit` is applied.
+- The refactoring did not make the code faster: the benchmark showed no consistent
+  difference between the original and the optimized version, so I kept it only for
+  readability and robustness, not for performance.
+- A bounded-heap (PriorityQueue) top-k approach was considered and rejected, because the
+  assignment requires using `sorted` and `limit`.
+- The AI could not run the tests at first because Maven was not installed; Maven 3.9.9
+  had to be installed before running `mvn test`.
