@@ -1,58 +1,46 @@
-# AI Use Log
+# AI Usage Log
 
-**AI tools used:** Claude (Anthropic) as tutor, reviewer and assistant; the AI agent in
-Antigravity IDE to generate the initial project from a prompt.
+**AI tools used:** Claude (Anthropic) as a tutor, reviewer, and assistant; the AI ​​agent in Antigravity IDE to generate the initial project from a prompt.
 
-## Initial goal
+## Initial Objective
 
-Understand the assignment and build a Java 21 Maven project with two Stream pipelines:
-the top 3 open incidents (priority descending, ties by id ascending) and the total
-priority of open incidents, verified with JUnit 5 tests, plus a written report and a
-video defense.
+Understand the task and develop a Java 21 project using Maven that includes two Stream pipelines:
+retrieving the 3 most relevant open incidents (sorted by descending priority, with ties broken by ascending ID)
+and calculating the total priority of all open incidents. The implementation is verified through JUnit 5 tests,
+complemented by a written report and a video presentation.
 
-## Relevant prompts
+## Relevant Prompts
 
-1. "What do I have to do in this assignment?" (pasted the Moodle instructions)
-2. "Give me the prompt to create the new project with everything needed" — I used the
-   generated prompt to create the project structure, code, tests and documents.
-3. "Check if the project in my folder is already done" — the AI reviewed the code and
-   compared the results with the expected values.
-4. "Take screenshots of the files and the tests and generate a .docx report" (later with
-   the ESPE / APA 7 template) — the AI ran the tests, took the screenshots and built the report.
-5. "Give me a script for the video, with the files and commands to show."
+1. "Provide me with a prompt to create a new project with everything required" — I used the generated prompt to structure the project, develop the code, implement the tests, and draft the documentation.
 
-## Suggestion used
+2. "Explain the project code to me and help me understand how it works" — I received explanations regarding the logic, structure, and functionality of the files, as well as assistance in drafting certain parts of the project.
 
-- `sorted(Comparator.comparingInt(Incidencia::prioridad).reversed().thenComparing(Incidencia::id))`
-  before `limit(3)` for the top 3, and `mapToInt(Incidencia::prioridad).sum()` for the
-  total, which returns 0 for an empty stream.
-- Refactoring suggested during review: shared constants `IS_OPEN`, `PRIORITY_DESC_THEN_ID`
-  and `TOP_LIMIT`, plus `Objects.requireNonNull` with a new test for a null list.
+3. "Provide a script for the video, indicating which files and commands to show" — I obtained a guide for the video presentation, specifying which files to display, which commands to execute, and which aspects of the project to highlight during the presentation.
 
-## How I verified it
+## Implemented Suggestions
 
-- **Automated testing:** Executed `mvn test` running `IncidentReportTest` (7 test cases passing).
-- **Edge cases covered:**
-  - Standard reference dataset matching expected output (`[INC-001, INC-003, INC-004]` and total priority `16`).
-  - Empty list returning empty results and `0`.
-  - Lists with only closed incidents (`CERRADA`).
-  - Tie-breaking for third place between elements with equal priority (`INC-010` vs `INC-002`).
-  - Defensive checks confirming `NullPointerException` on `null` arguments and asserting that the original input list remains unmutated (`copyBefore` equals `incidents` after execution).
-- **Runtime execution:** Verified `mvn compile exec:java` produces exact expected console outputs.
+- `sorted(Comparator.comparingInt(Issue::priority).reversed().thenComparing(Issue::id))`
+used before `limit(3)` to retrieve the top 3 incidents; and `mapToInt(Issue::priority).sum()`
+used to calculate the total (which returns 0 if the stream is empty). - Refactoring suggested during review: definition of shared constants (`IS_OPEN`, `PRIORITY_DESC_THEN_ID`, and `TOP_LIMIT`), along with the inclusion of `Objects.requireNonNull` and a new test case for a null list.
 
-## What I changed myself
+## Verification
 
-- Extracted static constants and shared lambda definitions (`OPEN`, `TOP_LIMIT`, `IS_OPEN`, and the pre-composed `PRIORITY_DESC_THEN_ID` comparator) to prevent recreating comparator and predicate objects on every method invocation.
-- Added explicit parameter validation using `Objects.requireNonNull(...)` with descriptive exception messages.
-- Marked `IncidentReport` as a `final` class with a `private` constructor to enforce its utility-class semantics.
-- Refined test names with descriptive `@DisplayName` annotations following project standards.
+- **Automated tests:** Execution of `mvn test` via `IncidentReportTest` (7 test cases passed). - **Edge cases covered:**
+- Standard reference dataset matching the expected result (`[INC-001, INC-003, INC-004]` with a total priority of `16`).
+- Empty list, returning empty results and `0`.
+- Lists containing only closed (`CLOSED`) incidents.
+- Tie-breaking for the third position among items with the same priority (`INC-010` vs. `INC-002`).
+- Defensive checks confirming that a `NullPointerException` is thrown when `null` arguments are provided, and ensuring the original input list remains unchanged (`copyBefore` is equal to `incidents` after execution).
+- **Runtime execution:** Verified that `mvn compile exec:java` produces the exact expected results in the console.
 
-## One limitation or rejected suggestion
+## Changes made
 
-- The refactoring did not make the code faster: the benchmark showed no consistent
-  difference between the original and the optimized version, so I kept it only for
-  readability and robustness, not for performance.
-- A bounded-heap (PriorityQueue) top-k approach was considered and rejected, because the
-  assignment requires using `sorted` and `limit`.
-- The AI could not run the tests at first because Maven was not installed; Maven 3.9.9
-  had to be installed before running `mvn test`.
+- Extracted static constants and shared lambda expression definitions (`OPEN`, `TOP_LIMIT`, `IS_OPEN`, and the composite comparator `PRIORITY_DESC_THEN_ID`) to avoid recreating comparator or predicate objects with every method invocation.
+- Added explicit parameter validation using `Objects.requireNonNull(...)`, including descriptive exception messages.
+- Marked `IncidentReport` as a `final` class with a `private` constructor, reinforcing its role as a utility class. - Test names have been refined using descriptive `@DisplayName` annotations, in accordance with project standards.
+
+## Limitations or discarded suggestions
+
+- The refactoring did not improve code speed: performance benchmarks showed no consistent differences between the original and optimized versions; therefore, the changes were kept solely for the sake of readability and robustness, not for performance.
+- An approach using a bounded heap data structure (`PriorityQueue`) to retrieve the top-k elements was considered but ultimately discarded, as the requirements specified the use of `sorted` and `limit`.
+- Initially, the AI ​​could not execute the tests because Maven was not installed; it was necessary to install Maven 3.9.9 before running `mvn test`.
